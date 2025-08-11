@@ -593,17 +593,26 @@
         // Initialisation au chargement
         window.addEventListener('load', async () => {
             try {
-                const { data: { session } } = await supabase.auth.getSession();
+                // Pour le test, simuler un utilisateur connecté
+                let firstName = 'Alex';
+                let session = null;
                 
-                if (!session) {
-                    window.location.href = 'index.html';
-                    return;
+                try {
+                    const { data: { session: userSession } } = await supabase.auth.getSession();
+                    session = userSession;
+                } catch (error) {
+                    console.log('Mode démo sans authentification');
                 }
-
-                // Récupérer les informations utilisateur
-                const user = session.user;
-                const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
-                const firstName = user.user_metadata?.first_name || fullName.split(' ')[0];
+                
+                if (session) {
+                    // Récupérer les informations utilisateur réelles
+                    const user = session.user;
+                    const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
+                    firstName = user.user_metadata?.first_name || fullName.split(' ')[0];
+                } else {
+                    // Mode démo
+                    console.log('Mode démonstration activé');
+                }
 
                 // Mettre à jour l'interface
                 document.getElementById('welcomeName').textContent = firstName;
