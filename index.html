@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Authentification</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* From Uiverse.io by Yaya12085 */
+        .form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 350px;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 20px;
+            position: relative;
+            margin: 0 auto;
+            margin-top: 5vh;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .title {
+            font-size: 28px;
+            color: royalblue;
+            font-weight: 600;
+            letter-spacing: -1px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+        }
+
+        .title::before, .title::after {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            left: 0px;
+            background-color: royalblue;
+        }
+
+        .title::before {
+            width: 18px;
+            height: 18px;
+            background-color: royalblue;
+        }
+
+        .title::after {
+            width: 18px;
+            height: 18px;
+            animation: pulse 1s linear infinite;
+        }
+
+        .message, .signin {
+            color: rgba(88, 87, 87, 0.822);
+            font-size: 14px;
+        }
+
+        .signin {
+            text-align: center;
+        }
+
+        .signin a {
+            color: royalblue;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .signin a:hover {
+            text-decoration: underline royalblue;
+        }
+
+        .flex {
+            display: flex;
+            width: 100%;
+            gap: 6px;
+        }
+
+        .form label {
+            position: relative;
+        }
+
+        .form label .input {
+            width: 100%;
+            padding: 10px 10px 20px 10px;
+            outline: 0;
+            border: 1px solid rgba(105, 105, 105, 0.397);
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+
+        .form label .input + span {
+            position: absolute;
+            left: 10px;
+            top: 15px;
+            color: grey;
+            font-size: 0.9em;
+            cursor: text;
+            transition: 0.3s ease;
+        }
+
+        .form label .input:placeholder-shown + span {
+            top: 15px;
+            font-size: 0.9em;
+        }
+
+        .form label .input:focus + span, .form label .input:valid + span {
+            top: 30px;
+            font-size: 0.7em;
+            font-weight: 600;
+        }
+
+        .form label .input:valid + span {
+            color: green;
+        }
+
+        .submit {
+            border: none;
+            outline: none;
+            background-color: royalblue;
+            padding: 10px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            transition: .3s ease;
+            cursor: pointer;
+        }
+
+        .submit:hover {
+            background-color: rgb(56, 90, 194);
+        }
+
+        .submit:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse {
+            from {
+                transform: scale(0.9);
+                opacity: 1;
+            }
+            to {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        /* Notification Styles */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        .notification .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            float: right;
+            margin-left: 10px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notification Container -->
+    <div id="notification" class="notification">
+        <button class="close-btn" onclick="hideNotification()">&times;</button>
+        <span id="notification-text"></span>
+    </div>
+
+    <!-- Login Form -->
+    <form class="form" id="loginForm">
+        <p class="title">Se connecter</p>
+        <p class="message">Connectez-vous pour accéder à votre compte</p>
+        
+        <label>
+            <input required="" placeholder="" type="email" class="input" id="loginEmail">
+            <span>Email</span>
+        </label> 
+            
+        <label>
+            <input required="" placeholder="" type="password" class="input" id="loginPassword">
+            <span>Mot de passe</span>
+        </label>
+        
+        <button class="submit" type="submit" id="loginBtn">Se connecter</button>
+        <p class="signin">Pas encore de compte ? <a href="#" onclick="toggleForm()">S'inscrire</a></p>
+    </form>
+
+    <!-- Signup Form -->
+    <form class="form hidden" id="signupForm">
+        <p class="title">S'inscrire</p>
+        <p class="message">Créez votre compte et accédez à notre application</p>
+        
+        <div class="flex">
+            <label>
+                <input required="" placeholder="" type="text" class="input" id="signupFirstname">
+                <span>Prénom</span>
+            </label>
+
+            <label>
+                <input required="" placeholder="" type="text" class="input" id="signupLastname">
+                <span>Nom</span>
+            </label>
+        </div>
+            
+        <label>
+            <input required="" placeholder="" type="email" class="input" id="signupEmail">
+            <span>Email</span>
+        </label> 
+            
+        <label>
+            <input required="" placeholder="" type="password" class="input" id="signupPassword">
+            <span>Mot de passe</span>
+        </label>
+        
+        <label>
+            <input required="" placeholder="" type="password" class="input" id="signupConfirmPassword">
+            <span>Confirmer le mot de passe</span>
+        </label>
+        
+        <button class="submit" type="submit" id="signupBtn">S'inscrire</button>
+        <p class="signin">Déjà un compte ? <a href="#" onclick="toggleForm()">Se connecter</a></p>
+    </form>
+
+    <script>
+        // Initialisation de Supabase
+        const supabaseUrl = 'https://efihwomwfdqenaxgqegd.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWh3b213ZmRxZW5heGdxZWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ5MTY1MjYsImV4cCI6MjA3MDQ5MjUyNn0.GEIcQo9shd2SPnvJn0sG7isrmPIvCRL7fsLlFztZlN0';
+        
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Variables DOM
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const signupBtn = document.getElementById('signupBtn');
+
+        // Fonction pour basculer entre les formulaires
+        function toggleForm() {
+            loginForm.classList.toggle('hidden');
+            signupForm.classList.toggle('hidden');
+        }
+
+        // Fonction pour afficher les notifications
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notification-text');
+            
+            notificationText.textContent = message;
+            notification.className = `notification ${type}`;
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // Masquer automatiquement après 5 secondes
+            setTimeout(() => {
+                hideNotification();
+            }, 5000);
+        }
+
+        // Fonction pour masquer les notifications
+        function hideNotification() {
+            const notification = document.getElementById('notification');
+            notification.classList.remove('show');
+        }
+
+        // Fonction pour ajouter/retirer le spinner de chargement
+        function toggleLoading(button, isLoading) {
+            if (isLoading) {
+                button.disabled = true;
+                const spinner = document.createElement('span');
+                spinner.className = 'loading-spinner';
+                button.insertBefore(spinner, button.firstChild);
+            } else {
+                button.disabled = false;
+                const spinner = button.querySelector('.loading-spinner');
+                if (spinner) {
+                    spinner.remove();
+                }
+            }
+        }
+
+        // Gestion de la connexion
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            toggleLoading(loginBtn, true);
+            
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+                
+                if (error) {
+                    showNotification(error.message, 'error');
+                } else {
+                    showNotification('Connexion réussie ! Redirection en cours...', 'success');
+                    
+                    // Redirection vers le dashboard après 2 secondes
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                }
+            } catch (error) {
+                showNotification('Erreur de connexion. Veuillez réessayer.', 'error');
+            }
+            
+            toggleLoading(loginBtn, false);
+        });
+
+        // Gestion de l'inscription
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const firstname = document.getElementById('signupFirstname').value;
+            const lastname = document.getElementById('signupLastname').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('signupConfirmPassword').value;
+            
+            // Vérification des mots de passe
+            if (password !== confirmPassword) {
+                showNotification('Les mots de passe ne correspondent pas', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showNotification('Le mot de passe doit contenir au moins 6 caractères', 'error');
+                return;
+            }
+            
+            toggleLoading(signupBtn, true);
+            
+            try {
+                const { data, error } = await supabase.auth.signUp({
+                    email: email,
+                    password: password,
+                    options: {
+                        data: {
+                            first_name: firstname,
+                            last_name: lastname,
+                            full_name: `${firstname} ${lastname}`
+                        }
+                    }
+                });
+                
+                if (error) {
+                    showNotification(error.message, 'error');
+                } else {
+                    showNotification('Inscription réussie ! Redirection vers le tableau de bord...', 'success');
+                    
+                    // Redirection vers le dashboard après 2 secondes
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                }
+            } catch (error) {
+                showNotification('Erreur lors de l\'inscription. Veuillez réessayer.', 'error');
+            }
+            
+            toggleLoading(signupBtn, false);
+        });
+
+        // Vérification si l'utilisateur est déjà connecté
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_IN' && session) {
+                console.log('Utilisateur connecté:', session.user);
+            } else if (event === 'SIGNED_OUT') {
+                console.log('Utilisateur déconnecté');
+            }
+        });
+
+        // Vérifier au chargement de la page si l'utilisateur est déjà connecté
+        window.addEventListener('load', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                showNotification('Vous êtes déjà connecté ! Redirection...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1500);
+            }
+        });
+    </script>
+</body>
+</html>
