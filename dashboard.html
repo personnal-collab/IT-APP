@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Votre Espace Personnel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 1000;
+            padding: 1rem 2rem;
+        }
+
+        .nav-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 80px;
+            padding: 2rem;
+        }
+
+        /* Welcome Section */
+        .welcome-section {
+            text-align: center;
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .welcome-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 1rem;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(45deg, #ffffff, #f0f8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .welcome-subtitle {
+            font-size: 1.3rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, #ff6b6b, #ffa726);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Quote Section */
+        .quote-section {
+            text-align: center;
+            margin: 3rem 0;
+            animation: fadeIn 1s ease;
+        }
+
+        .quote {
+            font-size: 1.2rem;
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.9);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Dashboard Cards */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            padding: 2rem;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .dashboard-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            transition: all 0.5s ease;
+            opacity: 0;
+        }
+
+        .dashboard-card:hover::before {
+            opacity: 1;
+            animation: shine 0.6s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-10px);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 300% 300%;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-description {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .welcome-title {
+                font-size: 2.5rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .navbar {
+                padding: 1rem;
+            }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .weather-widget {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 1rem;
+            color: white;
+            font-size: 0.9rem;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating particles -->
+    <div class="particle" style="width: 8px; height: 8px; top: 20%; left: 10%; animation-delay: 0s;"></div>
+    <div class="particle" style="width: 12px; height: 12px; top: 60%; left: 80%; animation-delay: 2s;"></div>
+    <div class="particle" style="width: 6px; height: 6px; top: 80%; left: 20%; animation-delay: 4s;"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <a href="#" class="logo">
+                <i class="fas fa-graduation-cap"></i> EduSpace
+            </a>
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">?</div>
+                <span id="userName">Chargement...</span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Déconnexion
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Weather Widget -->
+    <div class="weather-widget" id="weatherWidget">
+        <div><i class="fas fa-sun"></i> <span id="temperature">--°C</span></div>
+        <div id="weatherDesc">Chargement...</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Welcome Section -->
+        <div class="welcome-section">
+            <h1 class="welcome-title">Bienvenue, <span id="welcomeName">Étudiant</span>!</h1>
+            <p class="welcome-subtitle">Votre espace d'apprentissage personnel vous attend</p>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="projectsCount">12</div>
+                    <div class="stat-label">Projets Actifs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="messagesCount">47</div>
+                    <div class="stat-label">Messages Reçus</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="filesCount">156</div>
+                    <div class="stat-label">Fichiers Partagés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="onlineUsers">23</div>
+                    <div class="stat-label">Utilisateurs En Ligne</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quote Section -->
+        <div class="quote-section">
+            <p class="quote" id="dailyQuote">
+                "L'éducation est l'arme la plus puissante qu'on puisse utiliser pour changer le monde." - Nelson Mandela
+            </p>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Work Management -->
+            <a href="work.html" class="dashboard-card" style="animation-delay: 0.1s;">
+                <div class="card-badge">Nouveau</div>
+                <div class="card-icon">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <h3 class="card-title">Gestion des Devoirs</h3>
+                <p class="card-description">
+                    Organisez vos devoirs, suivez vos progrès et ne manquez jamais une échéance. 
+                    Système intelligent de rappels et de planification.
+                </p>
+            </a>
+
+            <!-- Research Codex -->
+            <a href="codex.html" class="dashboard-card" style="animation-delay: 0.2s;">
+                <div class="card-badge">Populaire</div>
+                <div class="card-icon">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <h3 class="card-title">Codex de Recherche</h3>
+                <p class="card-description">
+                    Accédez à Wikipedia et créez votre bibliothèque personnelle de recherches. 
+                    IA intégrée pour des résumés automatiques.
+                </p>
+            </a>
+
+            <!-- Profile Management -->
+            <a href="profile.html" class="dashboard-card" style="animation-delay: 0.3s;">
+                <div class="card-icon">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <h3 class="card-title">Mon Profil</h3>
+                <p class="card-description">
+                    Personnalisez votre profil, ajoutez votre photo, gérez vos informations 
+                    et définissez vos préférences d'apprentissage.
+                </p>
+            </a>
+
+            <!-- Chat System -->
+            <a href="chat.html" class="dashboard-card" style="animation-delay: 0.4s;">
+                <div class="card-badge">Hot</div>
+                <div class="card-icon">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <h3 class="card-title">Messagerie Avancée</h3>
+                <p class="card-description">
+                    Chat révolutionnaire combinant WhatsApp, Instagram et Messenger. 
+                    Statuts en temps réel, médias et groupes d'étude.
+                </p>
+            </a>
+
+            <!-- File Management -->
+            <a href="files.html" class="dashboard-card" style="animation-delay: 0.5s;">
+                <div class="card-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <h3 class="card-title">Gestionnaire de Fichiers</h3>
+                <p class="card-description">
+                    Cloud personnel pour tous vos documents. Synchronisation automatique 
+                    avec le système de devoirs et partage collaboratif.
+                </p>
+            </a>
+
+            <!-- Analytics -->
+            <a href="analytics.html" class="dashboard-card" style="animation-delay: 0.6s;">
+                <div class="card-badge">Pro</div>
+                <div class="card-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 class="card-title">Analytiques d'Apprentissage</h3>
+                <p class="card-description">
+                    Suivez votre progression, analysez vos habitudes d'étude et 
+                    recevez des recommandations personnalisées d'amélioration.
+                </p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span id="notificationText"></span>
+    </div>
+
+    <script>
+        // Initialisation de Supabase
+        const supabaseUrl = 'https://efihwomwfdqenaxgqegd.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWh3b213ZmRxZW5heGdxZWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ5MTY1MjYsImV4cCI6MjA3MDQ5MjUyNn0.GEIcQo9shd2SPnvJn0sG7isrmPIvCRL7fsLlFztZlN0';
+        
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Quotes inspirantes
+        const inspirationalQuotes = [
+            "L'éducation est l'arme la plus puissante qu'on puisse utiliser pour changer le monde. - Nelson Mandela",
+            "Le génie, c'est 1% d'inspiration et 99% de transpiration. - Thomas Edison",
+            "La seule chose que vous avez à savoir, c'est comment faire confiance à votre propre inconscient. - Alan Watts",
+            "Il n'est jamais trop tard pour être ce que vous auriez pu être. - George Eliot",
+            "Le succès, c'est tomber sept fois et se relever huit fois. - Proverbe japonais",
+            "Celui qui n'a jamais commis d'erreur n'a jamais tenté d'innovation. - Albert Einstein"
+        ];
+
+        // Fonction pour afficher une notification
+        function showNotification(message, duration = 3000) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+
+        // Fonction de déconnexion
+        async function logout() {
+            try {
+                const { error } = await supabase.auth.signOut();
+                if (error) throw error;
+                
+                showNotification('Déconnexion réussie !');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            } catch (error) {
+                showNotification('Erreur lors de la déconnexion');
+            }
+        }
+
+        // Fonction pour obtenir la météo (simulation)
+        function getWeather() {
+            const temperatures = [18, 22, 25, 28, 20, 16, 24];
+            const descriptions = ['Ensoleillé', 'Nuageux', 'Pluvieux', 'Orageux', 'Brumeux', 'Venteux'];
+            
+            const temp = temperatures[Math.floor(Math.random() * temperatures.length)];
+            const desc = descriptions[Math.floor(Math.random() * descriptions.length)];
+            
+            document.getElementById('temperature').textContent = temp + '°C';
+            document.getElementById('weatherDesc').textContent = desc;
+        }
+
+        // Fonction pour animer les statistiques
+        function animateStats() {
+            const stats = [
+                { element: 'projectsCount', target: Math.floor(Math.random() * 20) + 5 },
+                { element: 'messagesCount', target: Math.floor(Math.random() * 100) + 20 },
+                { element: 'filesCount', target: Math.floor(Math.random() * 200) + 50 },
+                { element: 'onlineUsers', target: Math.floor(Math.random() * 50) + 10 }
+            ];
+
+            stats.forEach(stat => {
+                let current = 0;
+                const increment = stat.target / 50;
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= stat.target) {
+                        current = stat.target;
+                        clearInterval(timer);
+                    }
+                    document.getElementById(stat.element).textContent = Math.floor(current);
+                }, 50);
+            });
+        }
+
+        // Fonction pour changer la quote quotidiennement
+        function setDailyQuote() {
+            const today = new Date().getDate();
+            const quoteIndex = today % inspirationalQuotes.length;
+            document.getElementById('dailyQuote').textContent = inspirationalQuotes[quoteIndex];
+        }
+
+        // Initialisation au chargement
+        window.addEventListener('load', async () => {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                
+                if (!session) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                // Récupérer les informations utilisateur
+                const user = session.user;
+                const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
+                const firstName = user.user_metadata?.first_name || fullName.split(' ')[0];
+
+                // Mettre à jour l'interface
+                document.getElementById('welcomeName').textContent = firstName;
+                document.getElementById('userName').textContent = firstName;
+                document.getElementById('userAvatar').textContent = firstName.charAt(0).toUpperCase();
+
+                // Animations et données
+                animateStats();
+                setDailyQuote();
+                getWeather();
+
+                // Message de bienvenue
+                showNotification(`Bon retour, ${firstName} ! 🎉`, 4000);
+
+                // Animation d'entrée pour les cartes
+                const cards = document.querySelectorAll('.dashboard-card');
+                cards.forEach((card, index) => {
+                    card.style.animation = `fadeInUp 0.6s ease ${index * 0.1}s both`;
+                });
+
+            } catch (error) {
+                console.error('Erreur:', error);
+                showNotification('Erreur de chargement');
+            }
+        });
+
+        // Gestion des états d'authentification
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT') {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Animation des particules
+        function createParticles() {
+            const particles = document.querySelectorAll('.particle');
+            particles.forEach(particle => {
+                const randomX = Math.random() * window.innerWidth;
+                const randomY = Math.random() * window.innerHeight;
+                const randomDelay = Math.random() * 6;
+                
+                particle.style.left = randomX + 'px';
+                particle.style.top = randomY + 'px';
+                particle.style.animationDelay = randomDelay + 's';
+            });
+        }
+
+        // Effet de parallax subtil
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const particles = document.querySelectorAll('.particle');
+            particles.forEach((particle, index) => {
+                const speed = (index + 1) * 0.1;
+                particle.style.transform = `translateY(${scrolled * speed}px)`;
+            });
+        });
+
+        // Initialiser les particules
+        createParticles();
+    </script>
+</body>
+</html>
